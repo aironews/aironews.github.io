@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2b5cff">
+<title>AiroNews: notizie sull’intelligenza artificiale</title>
+<meta name="description" content="Le notizie sull’intelligenza artificiale scelte in base ai tuoi interessi, in italiano e in inglese, con il confronto fra le testate e una sfida al giorno.">
+<meta property="og:type" content="website"><meta property="og:locale" content="it_IT">
+<meta property="og:title" content="AiroNews: notizie sull’intelligenza artificiale">
+<meta property="og:description" content="Le notizie sull’intelligenza artificiale scelte in base ai tuoi interessi, in italiano e in inglese, con il confronto fra le testate e una sfida al giorno.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%232b5cff%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20stroke-width%3D%223.4%22%20d%3D%22M16.5%206.5C9.5%208.5%2019.5%2014%2015.5%2019%22%2F%3E%3Cpath%20stroke-width%3D%221.7%22%20d%3D%22M12%2024v6.5M15.5%2023v7.5%22%2F%3E%3C%2Fg%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M17.6%2015.5C20.5%2021.5%2015%2026.5%202%2025.5%207.5%2022.5%209%2016.5%2017.6%2015.5Z%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%226%22%20r%3D%223.1%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20fill%3D%22%23ffc21a%22%20d%3D%22M19.2%203.9%2030.5%207.6%2019%208.2Z%22%2F%3E%3C%2Fsvg%3E">
+<link rel="preload" href="outfit.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="stile.css">
+</head>
+<body>
+<a class="salta" href="#notizie">Vai alle notizie</a>
+<header class="testata">
+  <a class="logo" href="#per-te"><svg class="airone" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round"><path stroke-width="3.4" d="M16.5 6.5C9.5 8.5 19.5 14 15.5 19"/><path stroke-width="1.7" d="M12 24v6.5M15.5 23v7.5"/></g><path fill="currentColor" d="M17.6 15.5C20.5 21.5 15 26.5 2 25.5 7.5 22.5 9 16.5 17.6 15.5Z"/><circle cx="17" cy="6" r="3.1" fill="currentColor"/><path fill="var(--sole)" d="M19.2 3.9 30.5 7.6 19 8.2Z"/></svg>AiroNews</a>
+  <label class="cerca"><span class="nascosto">Cerca nelle notizie</span>
+    <input id="cerca" type="search" placeholder="Cerca: OpenAI, AI Act, robot…" autocomplete="off"></label>
+  <nav class="viste" aria-label="Sezioni">
+    <a href="#per-te">Per te</a><a href="#rapide">Rapide</a><a href="#sfida">Sfida</a><a href="#seguiti">Seguiti</a><a href="#salvate">Salvate</a>
+  </nav>
+  <button id="preferenze" type="button">Preferenze</button>
+</header>
+<nav class="temi" aria-label="Argomenti"><div id="temi"></div></nav>
+<main id="notizie" tabindex="-1">
+  <noscript><p>Per mostrarti le notizie AiroNews ha bisogno di JavaScript. Attivalo nelle impostazioni del browser e ricarica la pagina.</p></noscript>
+  <div class="riga"><h1 id="titolo">Per te</h1><nav id="sorelle" aria-label="Scegli cosa vedere" hidden></nav><p id="stato" role="status">Raccolgo le notizie…</p>
+    <button id="segui-ricerca" type="button" hidden></button>
+    <button id="interessi" type="button" hidden>I tuoi interessi</button>
+    <button id="traduci" type="button" aria-pressed="false">Traduci in italiano</button></div>
+  <p id="avviso" role="status"></p>
+  <section id="oggi" aria-label="La tua giornata" hidden></section>
+  <section id="gestione" hidden></section>
+  <div id="apertura"></div>
+  <section id="brief" hidden></section>
+  <div id="lista"></div>
+  <button id="altre" type="button" hidden>Mostra altre notizie</button>
+  <section id="sfida"></section>
+  <section id="rapide"><h1 class="nascosto">Notizie rapide</h1><div id="nastro" tabindex="0" role="region" aria-label="Notizie rapide: scorri o usa le frecce"></div>
+    <div class="frecce"><button type="button" id="rapida-su" aria-label="Notizia precedente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button><button type="button" id="rapida-giu" aria-label="Notizia successiva"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button></div></section>
+</main>
+<section class="arrivi"><div><h2>Appena arrivate</h2><ol id="arrivi"></ol></div></section>
+<footer>
+  <details class="legenda"><summary>Come controlliamo le fonti</summary>
+    <p>Le tacche contano quante redazioni indipendenti riportano la stessa notizia. Il blog di un'azienda è segnato come fonte ufficiale, ma non conta come conferma.</p>
+    <p>È un confronto automatico fra titoli e può sbagliare: non stabilisce se una notizia è vera.</p>
+    <p id="legenda-ai" hidden>“Verifica” fa un passo in più: l'AI cerca sul web conferme e smentite delle singole affermazioni e collega le fonti trovate.</p>
+    <p>Le foto appartengono alle testate e si caricano dai loro siti. Se manca, vedi un'illustrazione dell'argomento.</p></details>
+  <p id="spesa"></p>
+</footer>
+<dialog id="quiz" aria-labelledby="domanda"><form id="modulo">
+  <p id="passo"></p><h2 id="domanda" tabindex="-1"></h2><p id="aiuto"></p>
+  <div id="risposte" role="group" aria-labelledby="domanda" aria-describedby="aiuto"></div>
+  <div class="azioni"><button type="button" id="indietro">Indietro</button><button type="submit" id="avanti">Avanti</button></div>
+</form></dialog>
+<dialog id="gusti" aria-labelledby="titolo-gusti"><form method="dialog">
+  <h2 id="titolo-gusti">I tuoi interessi</h2>
+  <p>“Per te” impara dalle notizie che apri, salvi, scarti o a cui metti “Mi piace”. Resta tutto su questo dispositivo.</p>
+  <div id="elenco-gusti"></div>
+  <div class="azioni"><button type="button" id="rifai-quiz">Rifai il quiz</button><button type="button" id="azzera-gusti">Dimentica le letture</button><button type="button" id="chiudi-gusti">Fatto</button></div>
+</form></dialog>
+<dialog id="condividi" aria-labelledby="titolo-condividi"><form method="dialog">
+  <h2 id="titolo-condividi">Condividi</h2><img id="anteprima" alt="">
+  <p id="stato-condividi" role="status"></p>
+  <div class="scelte"><button type="button" id="manda" class="pieno-scuro">Condividi</button><a id="scarica">Scarica immagine</a><button type="button" id="copia">Copia link</button><button type="button" id="chiudi-condividi">Chiudi</button></div>
+</form></dialog>
+<script src="disegni.js"></script>
+<script src="gusti.js"></script>
+<script src="filo.js"></script>
+<script src="extra.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
