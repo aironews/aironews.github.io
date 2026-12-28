@@ -220,6 +220,12 @@ async function rispondiAI(req, res, azione) {
 const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/woff2' };
 const FONT = path.join(__dirname, 'node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2');
 const POLITICA = "default-src 'self'; img-src 'self' data: https:; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'";
+// Con gli account accesi la pagina puo' parlare anche con Firebase, e solo con quello
+const dominioConto = () => fs.readFileSync(path.join(PUBLIC, 'config.js'), 'utf8').match(/^\s*["']?authDomain["']?\s*:\s*["']([a-z0-9.-]+)["']/m)?.[1];
+function politica() {
+  const d = dominioConto();
+  return POLITICA + (d ? `; script-src 'self' https://www.gstatic.com/firebasejs/ https://apis.google.com; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; frame-src https://${d}` : '');
+}
 const avvia = () => http.createServer(async (req, res) => {
   res.setHeader('x-content-type-options', 'nosniff');
   let p;
@@ -230,11 +236,11 @@ const avvia = () => http.createServer(async (req, res) => {
     return res.end(JSON.stringify({ ...state, ai: ai.stato() }));
   }
   if (p.startsWith('/api/ai/')) return rispondiAI(req, res, p.slice(8));
-  const name = { '/': 'index.html', '/app.js': 'app.js', '/disegni.js': 'disegni.js', '/gusti.js': 'gusti.js', '/extra.js': 'extra.js', '/filo.js': 'filo.js', '/recap.js': 'recap.js', '/stile.css': 'stile.css', '/outfit.woff2': FONT }[p];
+  const name = { '/': 'index.html', '/app.js': 'app.js', '/disegni.js': 'disegni.js', '/gusti.js': 'gusti.js', '/extra.js': 'extra.js', '/filo.js': 'filo.js', '/recap.js': 'recap.js', '/account.js': 'account.js', '/config.js': 'config.js', '/privacy.html': 'privacy.html', '/stile.css': 'stile.css', '/outfit.woff2': FONT }[p];
   if (!name) { res.writeHead(404); return res.end('Non trovato'); }
   res.writeHead(200, {
     'content-type': `${MIME[path.extname(name)]}; charset=utf-8`, 'cache-control': 'no-cache',
-    'content-security-policy': POLITICA, 'referrer-policy': 'no-referrer',
+    'content-security-policy': politica(), 'referrer-policy': 'no-referrer',
   });
   fs.createReadStream(path.resolve(PUBLIC, name)).pipe(res);
 }).on('error', e => {
@@ -247,10 +253,13 @@ function scriviSito(dir) {
   fs.rmSync(path.join(dir, 'api'), { recursive: true, force: true });
   fs.cpSync(PUBLIC, dir, { recursive: true });
   fs.copyFileSync(FONT, path.join(dir, 'outfit.woff2'));
-  const politica = POLITICA.replace(' https:', '').replace(" frame-ancestors 'none';", ''); // in pagina frame-ancestors non vale
+  const protezioni = politica().replace(' https:', '').replace(" frame-ancestors 'none';", ''); // in pagina frame-ancestors non vale
   const pagina = path.join(dir, 'index.html');
-  fs.writeFileSync(pagina, fs.readFileSync(pagina, 'utf8').replace('<meta charset="utf-8">', () => `<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="${politica}">\n<meta name="referrer" content="no-referrer">`)
+  fs.writeFileSync(pagina, fs.readFileSync(pagina, 'utf8').replace('<meta charset="utf-8">', () => `<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="${protezioni}">\n<meta name="referrer" content="no-referrer">`)
     .replace(/\n[^\n]*Le foto appartengono alle testate[^<]*<\/p>/, '\n    <p>Titoli ed estratti appartengono alle testate: apri la notizia per leggerla sul loro sito. Le illustrazioni sono nostre.</p>'));
+  const privacy = path.join(dir, 'privacy.html');
+  if (!dominioConto()) fs.rmSync(privacy);
+  else if (fs.readFileSync(privacy, 'utf8').includes('DA COMPLETARE')) throw new Error('Completa privacy.html prima di pubblicare gli account.');
   fs.mkdirSync(path.join(dir, 'api'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'api', 'notizie'), JSON.stringify({ aggiornato: state.aggiornato, fonti: state.fonti.map(({ nome, ok }) => ({ nome, ok })), notizie: state.notizie.map(n => ({ ...n, img: '' })), ai: { attiva: false } }));
   fs.writeFileSync(path.join(dir, 'archivio.json'), JSON.stringify(archive.map(a => ({ ...a, img: undefined }))));
