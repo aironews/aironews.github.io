@@ -1,0 +1,14 @@
+{
+  "name": "segnale-ai",
+  "version": "0.2.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/server.test.js test/filo.test.js test/sito.test.js",
+    "pubblica": "node server.js pubblica"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@fontsource-variable/outfit": "^6.0.0"
+  }
+}
