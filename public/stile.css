@@ -199,6 +199,8 @@ textarea { font-weight: 400; width: 100%; padding: 10px 14px; border: 2px solid 
 /* La tua giornata */
 #oggi { display: grid; grid-template-columns: 1fr 1.25fr; gap: 24px; align-items: center; margin-bottom: 28px; padding: 24px 28px; border-radius: 24px; background: var(--sole); }
 #oggi h2 { font-size: 28px; font-weight: 700; margin-bottom: 4px; }
+#recap { margin-bottom: 28px; padding: 24px 28px; border-radius: 24px; background: var(--sole); }
+#recap h2 { font-size: 28px; font-weight: 700; margin-bottom: 4px; } #recap p { max-width: 68ch; } #recap p + p { margin-top: 4px; }
 .settimana { display: flex; gap: 6px; margin-top: 14px; }
 .settimana i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 2px solid currentColor; font-style: normal; font-weight: 650; font-size: 14px; }
 .settimana .fatto { background: var(--testo); border-color: var(--testo); color: #fff; }
@@ -211,7 +213,7 @@ textarea { font-weight: 400; width: 100%; padding: 10px 14px; border: 2px solid 
 #rapide, #sfida { display: none; }
 body[data-vista=rapide] { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
 body[data-vista=rapide] main { flex: 1; min-height: 0; padding: 0; }
-body:is([data-vista=rapide], [data-vista=sfida]) main > :not(#rapide, #sfida), body[data-vista=rapide] footer, body:is([data-vista=rapide], [data-vista=sfida]) .arrivi, body:is([data-vista=rapide], [data-vista=sfida], [data-vista=salvate], [data-vista^=seguiti]) .temi { display: none; }
+body:is([data-vista=rapide], [data-vista=sfida]) main > :not(#rapide, #sfida), body[data-vista=rapide] footer, body:is([data-vista=rapide], [data-vista=sfida]) .arrivi, body:is([data-vista=rapide], [data-vista=sfida], [data-vista=salvate], [data-vista=settimana], [data-vista^=seguiti]) .temi { display: none; }
 body[data-vista=rapide] #rapide { display: block; position: relative; height: 100%; }
 #nastro { height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; }
 #nastro:focus-visible { outline-offset: -4px; }
@@ -290,6 +292,7 @@ body[data-vista=sfida] #sfida { display: block; max-width: 760px; margin: 12px a
 @media (max-width: 700px) {
   body[data-vista=rapide] main { padding-bottom: calc(61px + env(safe-area-inset-bottom)); }
   .rapida .corpo { padding-inline: 16px; }
+  #recap { padding: 20px 16px; } #recap h2 { font-size: 25px; }
   #oggi { padding: 20px 16px; } #oggi h2 { font-size: 25px; } .inviti { gap: 8px; } .inviti a { min-height: 88px; padding: 14px; } .inviti b { font-size: 18px; } .inviti span { font-size: 14px; }
   body[data-vista=sfida] #sfida { margin: 0 -16px; padding: 24px 16px; border-radius: 0; } .opzioni button { min-height: 56px; font-size: 17px; }
   #gusti .azioni { flex-wrap: wrap; } #gusti .azioni button { padding: 12px 14px; }

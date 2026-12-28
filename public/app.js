@@ -14,10 +14,10 @@ const DOMANDE = [
   { k: 'lingua', d: 'In che lingua vuoi leggere?', a: 'Molte notizie escono prima in inglese.', o: { itprima: 'Prima l’italiano, poi l’inglese', tutte: 'Italiano e inglese alla pari', it: 'Solo italiano' } },
 ];
 const MOTIVI = { attualita: ['prodotti', 'modelli'], altro: [], curiosita: ['prodotti', 'societa'], lavoro: ['prodotti', 'societa'], studio: ['ricerca', 'modelli'], sviluppo: ['modelli', 'prodotti'], business: ['aziende', 'regole'] };
-const VISTE = { 'per-te': 'Per te', tutte: 'Tutte le notizie', rapide: 'Notizie rapide', sfida: 'Sfida del giorno', seguiti: 'Giornali che segui', 'seguiti-temi': 'Argomenti che segui', salvate: 'Salvate' };
+const VISTE = { 'per-te': 'Per te', tutte: 'Tutte le notizie', settimana: 'La tua settimana', rapide: 'Notizie rapide', sfida: 'Sfida del giorno', seguiti: 'Giornali che segui', 'seguiti-temi': 'Argomenti che segui', salvate: 'Salvate' };
 // Pagine sorelle: stanno sotto la stessa voce del menu
-const SORELLE = { 'per-te': [['per-te', 'Scelte'], ['tutte', 'Tutte']], seguiti: [['seguiti', 'Giornali'], ['seguiti-temi', 'Argomenti']] };
-const menu = v => ({ tutte: 'per-te', 'seguiti-temi': 'seguiti' }[v] || v);
+const SORELLE = { 'per-te': [['per-te', 'Scelte'], ['tutte', 'Tutte'], ['settimana', 'Settimana']], seguiti: [['seguiti', 'Giornali'], ['seguiti-temi', 'Argomenti']] };
+const menu = v => ({ tutte: 'per-te', settimana: 'per-te', 'seguiti-temi': 'seguiti' }[v] || v);
 
 const SUL_PC = /^(localhost|127\.0\.0\.1|192\.168\.[\d.]+)$/.test(location.hostname); // altrimenti e' la versione online
 let pref = load('preferenze', null), salvate = load('salvate', []), dati = null, tema = null, quante = 19;
@@ -177,7 +177,7 @@ function scheda(n, prima) {
     x.dataset.azione = tipo; x.onclick = () => apri(n, tipo);
     return x;
   }) : [];
-  const perche = vista() === 'per-te' && !$('cerca').value.trim() && motivi.get(n.id);
+  const perche = ['per-te', 'settimana'].includes(vista()) && !$('cerca').value.trim() && motivi.get(n.id);
   const scarta = vista() !== 'per-te' ? null : () => {
     impara(n, 'no');
     const annulla = el('button', { type: 'button', textContent: 'Annulla' });
@@ -224,7 +224,7 @@ function mostra() {
   if (!q && v === 'rapide') return mostraRapide();
   if (!q && v === 'sfida') return mostraSfida();
   const conTemi = q || v === 'per-te' || v === 'tutte';
-  let list = q || v === 'per-te' || v === 'tutte' ? dati.notizie.filter(linguaOk) : v === 'salvate' ? salvate : v === 'seguiti' ? delleFonti() : degliArgomenti();
+  let list = q || v === 'per-te' || v === 'tutte' ? dati.notizie.filter(linguaOk) : v === 'salvate' ? salvate : v === 'settimana' ? scegliSettimana() : v === 'seguiti' ? delleFonti() : degliArgomenti();
   if (tema && conTemi) list = list.filter(n => n.temi.includes(tema));
   if (q) list = list.filter(n => { const t = norm([n.testo, ...n.articoli.flatMap(a => [a.titolo, a.fonte]), ...n.temi.map(k => TEMI[k])].join(' ')); return q.split(/\s+/).every(w => t.includes(w)); });
   else if (v === 'per-te') list = perTe(list);
@@ -235,6 +235,7 @@ function mostra() {
   const agg = dati.aggiornato ? `Aggiornate ${quando(dati.aggiornato)}` : 'Nessun collegamento: vedi le notizie già raccolte';
   $('stato').textContent = q ? `${list.length} notizie trovate` : agg + (giu.length && dati.aggiornato ? `. Non raggiunte: ${giu.map(f => f.nome).join(', ')}` : '');
   mostraGestione(q ? '' : v);
+  mostraRecap(!q && v === 'settimana', list.length);
   // Dalla ricerca si puo' seguire l'argomento cercato
   const cercato = $('cerca').value.trim().replace(/\s+/g, ' ');
   $('segui-ricerca').hidden = !q || cercato.length < 2;
@@ -244,9 +245,10 @@ function mostra() {
     $('segui-ricerca').onclick = () => { alterna('parole', s || cercato); mostra(); };
   }
   // In apertura la prima notizia con una foto, cercando fra le prime cinque
-  const apre = !q && conTemi ? list.slice(0, 5).find(n => n.img) || list[0] : null;
+  const apre = !q && v === 'settimana' ? list[0] : !q && conTemi ? list.slice(0, 5).find(n => n.img) || list[0] : null;
   $('apertura').replaceChildren(...(apre ? [scheda(apre, true)] : []));
   const vuoto = q ? 'Nessuna notizia con queste parole negli ultimi 30 giorni. Prova con un termine più breve.'
+    : v === 'settimana' ? 'Non ci sono notizie degli ultimi sette giorni. Riprova più tardi.'
     : v === 'salvate' ? 'Non hai ancora salvato notizie. Tocca il segnalibro sotto una notizia per ritrovarla qui.'
     : v === 'seguiti' ? (gusti.fonti.length ? 'I giornali che segui non hanno notizie negli ultimi 30 giorni.' : 'Scegli qui sopra i giornali da seguire: le loro notizie arriveranno tutte in questa pagina.')
     : v === 'seguiti-temi' ? (gusti.segui.length + gusti.parole.length ? 'Nessuna notizia sui tuoi argomenti negli ultimi 30 giorni. Appariranno qui appena escono.' : 'Scegli qui sopra gli argomenti da seguire, oppure scrivine uno tuo.')
