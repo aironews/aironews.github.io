@@ -23,6 +23,7 @@
     <a href="#per-te">Per te</a><a href="#rapide">Rapide</a><a href="#sfida">Sfida</a><a href="#seguiti">Seguiti</a><a href="#salvate">Salvate</a>
   </nav>
   <button id="preferenze" type="button">Preferenze</button>
+  <button id="apri-conto" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/></svg><span>Accedi</span></button>
 </header>
 <nav class="temi" aria-label="Argomenti"><div id="temi"></div></nav>
 <main id="notizie" tabindex="-1">
@@ -55,11 +56,11 @@
 <dialog id="quiz" aria-labelledby="domanda"><form id="modulo">
   <p id="passo"></p><h2 id="domanda" tabindex="-1"></h2><p id="aiuto"></p>
   <div id="risposte" role="group" aria-labelledby="domanda" aria-describedby="aiuto"></div>
-  <div class="azioni"><button type="button" id="indietro">Indietro</button><button type="submit" id="avanti">Avanti</button></div>
+  <div class="azioni"><button type="button" id="indietro">Indietro</button><button type="button" id="ho-account" hidden>Ho già un account</button><button type="submit" id="avanti">Avanti</button></div>
 </form></dialog>
 <dialog id="gusti" aria-labelledby="titolo-gusti"><form method="dialog">
   <h2 id="titolo-gusti">I tuoi interessi</h2>
-  <p>“Per te” impara dalle notizie che apri, salvi, scarti o a cui metti “Mi piace”. Resta tutto su questo dispositivo.</p>
+  <p>“Per te” impara dalle notizie che apri, salvi, scarti o a cui metti “Mi piace”. <span id="nota-gusti">Resta tutto su questo dispositivo.</span></p>
   <div id="elenco-gusti"></div>
   <div class="azioni"><button type="button" id="rifai-quiz">Rifai il quiz</button><button type="button" id="azzera-gusti">Dimentica le letture</button><button type="button" id="chiudi-gusti">Fatto</button></div>
 </form></dialog>
@@ -68,11 +69,19 @@
   <p id="stato-condividi" role="status"></p>
   <div class="scelte"><button type="button" id="manda" class="pieno-scuro">Condividi</button><a id="scarica">Scarica immagine</a><button type="button" id="copia">Copia link</button><button type="button" id="chiudi-condividi">Chiudi</button></div>
 </form></dialog>
+<dialog id="conto" aria-labelledby="titolo-conto"><form method="dialog">
+  <h2 id="titolo-conto" tabindex="-1">Ritrova le tue scelte ovunque</h2>
+  <div id="testo-conto"></div>
+  <p id="stato-conto" role="status"></p>
+  <div class="scelte" id="comandi-conto"></div>
+</form></dialog>
+<script src="config.js"></script>
 <script src="disegni.js"></script>
 <script src="gusti.js"></script>
 <script src="filo.js"></script>
 <script src="recap.js"></script>
 <script src="extra.js"></script>
+<script src="account.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

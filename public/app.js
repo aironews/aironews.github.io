@@ -1,7 +1,7 @@
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null)); return n; };
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
-const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { $('avviso').textContent = 'Il browser non permette di salvare: le tue scelte valgono solo finché la pagina resta aperta.'; } };
+const save = (k, v) => { if (DA_SINCRONIZZARE.has(k)) programmaConto(); try { localStorage.setItem(k, JSON.stringify(v)); } catch { $('avviso').textContent = 'Il browser non permette di salvare: le tue scelte valgono solo finché la pagina resta aperta.'; } };
 
 const TEMI = { modelli: 'Modelli', prodotti: 'Nuove funzionalità', ricerca: 'Ricerca', aziende: 'Aziende e mercato', regole: 'Leggi e politica', sicurezza: 'Sicurezza e rischi', hardware: 'Chip e robot', societa: 'Lavoro e società' };
 const DOMANDE = [
@@ -295,14 +295,14 @@ function domanda() {
     const t = el('textarea', { rows: 2, maxLength: 200, value: bozza.libero || '', placeholder: 'Per esempio: insegno alle medie e mi interessa l’AI a scuola' });
     t.oninput = () => { bozza.libero = t.value; pronto(); };
     $('risposte').append(el('div', { className: 'libero' }, el('label', {}, 'Scrivilo con parole tue (facoltativo)', t),
-      el('p', {}, 'Resta su questo dispositivo. Se usi il riassunto o “Spiegami”, viene inviato all’AI: non scrivere dati riservati.')));
+      el('p', {}, `${utente ? 'Si salva nel tuo account.' : 'Resta su questo dispositivo, a meno che tu non crei un account.'} ${dati?.ai?.attiva ? 'Se usi il riassunto o “Spiegami”, viene inviato all’AI. ' : ''}Non scrivere dati riservati.`)));
   }
-  $('indietro').hidden = passo === 0;
+  $('indietro').hidden = passo === 0; $('ho-account').hidden = passo > 0 || !!pref || !!utente || !contoAttivo();
   $('avanti').textContent = passo === DOMANDE.length - 1 ? 'Mostra le mie notizie' : 'Avanti';
   pronto();
 }
 const pronto = () => { const d = DOMANDE[passo]; $('avanti').disabled = !bozza[d.k]?.length && !(d.libero && bozza.libero?.trim()); };
-const apriQuiz = () => { passo = 0; bozza = structuredClone(pref || {}); if (bozza.motivo === 'altro') delete bozza.motivo; domanda(); $('quiz').showModal(); };
+const apriQuiz = () => { passo = 0; bozza = structuredClone(pref || {}); if (bozza.motivo === 'altro') delete bozza.motivo; $('quiz').dataset.rifai = pref ? '1' : ''; domanda(); $('quiz').showModal(); };
 $('modulo').onsubmit = e => {
   e.preventDefault();
   if (++passo < DOMANDE.length) { domanda(); return $('domanda').focus(); }
@@ -357,5 +357,11 @@ gusti = { ...gusti, ...load('gusti', null) }; filo = load('filo', null);
 segnaVisita();
 if (!localStorage.gusti) salvate.forEach(n => impara(n, 'salva')); // chi usava gia' l'app parte dalle notizie salvate
 leggiParole(); mostra(); aggiorna();
+// Due schede aperte: quello che cambi in una vale subito anche nell'altra
+window.addEventListener('storage', e => {
+  if (e.key === 'preferenze' && !e.newValue) return location.reload(); // uscita o cancellazione dell'account
+  if (e.key === 'preferenze') { pref = load('preferenze', pref); leggiParole(); } else if (e.key === 'salvate') salvate = load('salvate', []); else if (e.key === 'gusti') gusti = { ...gusti, ...load('gusti', null) };
+});
 if (!pref) apriQuiz();
+avviaConto();
 setInterval(() => { if (!document.hidden) aggiorna(); }, 120000);
