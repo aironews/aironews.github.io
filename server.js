@@ -230,7 +230,7 @@ const avvia = () => http.createServer(async (req, res) => {
     return res.end(JSON.stringify({ ...state, ai: ai.stato() }));
   }
   if (p.startsWith('/api/ai/')) return rispondiAI(req, res, p.slice(8));
-  const name = { '/': 'index.html', '/app.js': 'app.js', '/disegni.js': 'disegni.js', '/gusti.js': 'gusti.js', '/extra.js': 'extra.js', '/filo.js': 'filo.js', '/stile.css': 'stile.css', '/outfit.woff2': FONT }[p];
+  const name = { '/': 'index.html', '/app.js': 'app.js', '/disegni.js': 'disegni.js', '/gusti.js': 'gusti.js', '/extra.js': 'extra.js', '/filo.js': 'filo.js', '/recap.js': 'recap.js', '/stile.css': 'stile.css', '/outfit.woff2': FONT }[p];
   if (!name) { res.writeHead(404); return res.end('Non trovato'); }
   res.writeHead(200, {
     'content-type': `${MIME[path.extname(name)]}; charset=utf-8`, 'cache-control': 'no-cache',
