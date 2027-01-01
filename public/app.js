@@ -154,11 +154,10 @@ function mostraBrief(visibile, perte) {
 function figura(n) {
   const a = link(n, ''); a.className = 'figura'; a.tabIndex = -1; a.setAttribute('aria-hidden', 'true');
   const disegno = () => { a.innerHTML = DISEGNI[n.tema] || DISEGNI.altro; }; // disegni fissi dell'app, mai testo delle notizie
-  if (n.img) {
-    const i = el('img', { alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' });
-    i.onerror = () => { disegno(); a.append(etichetta(n)); };
-    i.src = n.img; a.append(i);
-  } else disegno();
+  // Prima la foto della testata (solo sul PC), poi una foto libera scelta dal titolo; il disegno resta l'ultima riserva
+  const indirizzi = [n.img, `foto/${fotoDi(n).f}`].filter(Boolean), i = el('img', { alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' });
+  i.onerror = () => { const u = indirizzi.shift(); if (u) i.src = u; else { disegno(); a.append(etichetta(n)); } };
+  i.src = indirizzi.shift(); a.append(i);
   a.append(etichetta(n));
   return a;
 }
@@ -246,6 +245,7 @@ function mostra() {
   }
   // In apertura la prima notizia con una foto, cercando fra le prime cinque
   const apre = !q && v === 'settimana' ? list[0] : !q && conTemi ? list.slice(0, 5).find(n => n.img) || list[0] : null;
+  assegnaFoto([...(apre ? [apre] : []), ...list.slice(0, quante).filter(n => n !== apre)]); // due notizie vicine non hanno la stessa foto
   $('apertura').replaceChildren(...(apre ? [scheda(apre, true)] : []));
   const vuoto = q ? 'Nessuna notizia con queste parole negli ultimi 30 giorni. Prova con un termine più breve.'
     : v === 'settimana' ? 'Non ci sono notizie degli ultimi sette giorni. Riprova più tardi.'
