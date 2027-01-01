@@ -21,7 +21,7 @@ function unisci(qui, la, base) {
   const ev = unisciLista(qui.gusti.ev, la.gusti.ev, base?.ev, chiaveGesto).map(e => { const a = altri.get(chiaveGesto(e)); return a && a.q > e.q ? a : e; }).sort((a, b) => a.q - b.q).slice(-600);
   const g = { ev, ...Object.fromEntries(LISTE.map(k => [k, unisciLista(qui.gusti[k], la.gusti[k], base?.[k])])) };
   g.evita = g.evita.filter(k => !g.segui.includes(k));
-  const cambiateQui = base && JSON.stringify(qui.pref) !== base.pref;
+  const cambiateQui = base && qui.pref && JSON.stringify(qui.pref) !== base.pref;
   return { v: 1, pref: cambiateQui ? qui.pref : la.pref ?? qui.pref, salvate: unisciLista(qui.salvate, la.salvate, base?.salvate, n => n.id, la.tagliate), gusti: g, giorni: [...new Set([...qui.giorni, ...la.giorni])].sort().slice(-400) };
 }
 function peso(testo) { let b = 0; for (let i = 0; i < testo.length; i++) { const c = testo.charCodeAt(i); b += c < 128 ? 1 : c < 2048 ? 2 : 3; } return b; }
@@ -76,7 +76,7 @@ async function giro() {
   try {
     // Il servizio puo' richiamare questa funzione piu' volte, se intanto scrive un altro dispositivo
     await servizio.aggiorna(chi, testo => {
-      if (testo === null && c) { esito = { cancellato: true }; return null; }
+      if (testo === null && c?.base) { esito = { cancellato: true }; return null; }
       const qui = statoLocale(), la = testo === null ? null : leggiNuvola(testo);
       const pieno = la ? unisci(qui, la, c?.base) : qui, nuvola = riduci(pieno);
       esito = { qui, pieno, nuvola };
@@ -145,10 +145,12 @@ async function entra() {
   await conOccupato(async () => {
     const { user } = await servizio.entra();
     utente = { uid: user.uid, email: user.email };
+    if (!load('conto', null)) save('conto', { uid: user.uid }); // da subito: riaprendo la pagina sei gia' dentro
     const giroFatto = sincronizza();
     if ($('quiz').open) await giroFatto; // cosi' il quiz non riappare mentre arrivano le tue scelte
-    $('conto').close(); // dopo l'accesso si torna subito alle notizie
+    $('conto').close(); $('quiz').close(); // dopo l'accesso si torna subito alle notizie, mai all'introduzione
     if (!await giroFatto) $('avviso').textContent = messaggioConto;
+    else if (!pref) $('avviso').textContent = 'In questo account non ci sono ancora i tuoi interessi. Per sceglierli premi “I tuoi interessi”, poi “Rifai il quiz”.';
   });
 }
 async function esci() {

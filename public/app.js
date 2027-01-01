@@ -309,7 +309,7 @@ $('modulo').onsubmit = e => {
   pref = { ...bozza, motivo: bozza.motivo || 'altro', libero: (bozza.libero || '').trim() }; leggiParole(); save('preferenze', pref); $('quiz').close(); location.hash = 'per-te'; quante = 19; mostra();
 };
 $('indietro').onclick = () => { passo--; domanda(); $('domanda').focus(); };
-$('quiz').oncancel = e => { if (!pref) e.preventDefault(); };
+$('quiz').oncancel = e => { if (!pref && !utente) e.preventDefault(); };
 $('preferenze').onclick = apriQuiz;
 $('traduci').onclick = () => { traduciOn = !traduciOn; save('traduci', traduciOn); $('avviso').textContent = ''; mostra(); };
 let attesa;
@@ -362,6 +362,6 @@ window.addEventListener('storage', e => {
   if (e.key === 'preferenze' && !e.newValue) return location.reload(); // uscita o cancellazione dell'account
   if (e.key === 'preferenze') { pref = load('preferenze', pref); leggiParole(); } else if (e.key === 'salvate') salvate = load('salvate', []); else if (e.key === 'gusti') gusti = { ...gusti, ...load('gusti', null) };
 });
-if (!pref) apriQuiz();
+if (!pref && !(contoAttivo() && load('conto', null))) apriQuiz(); // chi e' gia' entrato non rivede l'introduzione
 avviaConto();
 setInterval(() => { if (!document.hidden) aggiorna(); }, 120000);
