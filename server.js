@@ -217,6 +217,27 @@ async function rispondiAI(req, res, azione) {
   }
 }
 
+const { FOTO } = require('./public/foto.js');
+const tutteLeFoto = Object.values(FOTO).flat();
+const attendi = ms => new Promise(r => setTimeout(r, ms));
+// Foto libere per la versione online: si riprendono dal sito gia' pubblicato, e solo le nuove da Wikimedia, piano e rispettando le attese che chiede
+async function scaricaFoto(dir, sito, prendi = fetch, pausa = 400) {
+  const dove = path.join(dir, 'foto'), mancano = [], fine = Date.now() + 5 * 60000;
+  fs.mkdirSync(dove, { recursive: true });
+  const leggi = async u => {
+    const r = await prendi(u, { signal: AbortSignal.timeout(15000), headers: { 'user-agent': 'AiroNews/1.0 (https://aironews.github.io)' } });
+    if (r.status === 429) await attendi(Math.min(Number(r.headers.get('retry-after')) || 10, 40) * 1000);
+    const b = r.ok ? Buffer.from(await r.arrayBuffer()) : null;
+    return b?.length > 1000 && b[0] === 0xff && b[1] === 0xd8 ? b : null; // solo JPEG veri
+  };
+  for (const f of tutteLeFoto) {
+    let b = sito ? await leggi(`${sito}/foto/${f.f}`).catch(() => null) : null;
+    for (let i = 0; !b && i < 2 && Date.now() < fine; i++) { b = await leggi(f.u).catch(() => null); await attendi(pausa); }
+    if (b) fs.writeFileSync(path.join(dove, f.f), b); else mancano.push(f.f);
+  }
+  return { prese: tutteLeFoto.length - mancano.length, mancano };
+}
+
 const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/woff2' };
 const FONT = path.join(__dirname, 'node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2');
 const POLITICA = "default-src 'self'; img-src 'self' data: https:; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'";
@@ -236,7 +257,10 @@ const avvia = () => http.createServer(async (req, res) => {
     return res.end(JSON.stringify({ ...state, ai: ai.stato() }));
   }
   if (p.startsWith('/api/ai/')) return rispondiAI(req, res, p.slice(8));
-  const name = { '/': 'index.html', '/app.js': 'app.js', '/disegni.js': 'disegni.js', '/gusti.js': 'gusti.js', '/extra.js': 'extra.js', '/filo.js': 'filo.js', '/recap.js': 'recap.js', '/account.js': 'account.js', '/config.js': 'config.js', '/privacy.html': 'privacy.html', '/stile.css': 'stile.css', '/outfit.woff2': FONT }[p];
+  // Sul PC le foto libere arrivano direttamente da Wikimedia
+  const foto = p.startsWith('/foto/') && tutteLeFoto.find(f => f.f === p.slice(6));
+  if (foto) { res.writeHead(302, { location: foto.u, 'cache-control': 'max-age=86400' }); return res.end(); }
+  const name = { '/': 'index.html', '/foto.js': 'foto.js', '/crediti.html': 'crediti.html', '/crediti.js': 'crediti.js', '/app.js': 'app.js', '/disegni.js': 'disegni.js', '/gusti.js': 'gusti.js', '/extra.js': 'extra.js', '/filo.js': 'filo.js', '/recap.js': 'recap.js', '/account.js': 'account.js', '/config.js': 'config.js', '/privacy.html': 'privacy.html', '/stile.css': 'stile.css', '/outfit.woff2': FONT }[p];
   if (!name) { res.writeHead(404); return res.end('Non trovato'); }
   res.writeHead(200, {
     'content-type': `${MIME[path.extname(name)]}; charset=utf-8`, 'cache-control': 'no-cache',
@@ -256,7 +280,7 @@ function scriviSito(dir) {
   const protezioni = politica().replace(' https:', '').replace(" frame-ancestors 'none';", ''); // in pagina frame-ancestors non vale
   const pagina = path.join(dir, 'index.html');
   fs.writeFileSync(pagina, fs.readFileSync(pagina, 'utf8').replace('<meta charset="utf-8">', () => `<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="${protezioni}">\n<meta name="referrer" content="no-referrer">`)
-    .replace(/\n[^\n]*Le foto appartengono alle testate[^<]*<\/p>/, '\n    <p>Titoli ed estratti appartengono alle testate: apri la notizia per leggerla sul loro sito. Le illustrazioni sono nostre.</p>'));
+    .replace(/\n[^\n]*Le foto appartengono alle testate[^<]*<\/p>/, '\n    <p>Titoli ed estratti appartengono alle testate: apri la notizia per leggerla sul loro sito. Le foto sono di autori che ne permettono l’uso: <a href="crediti.html">vedi autori e licenze</a>.</p>'));
   const privacy = path.join(dir, 'privacy.html');
   if (!dominioConto()) fs.rmSync(privacy);
   else if (fs.readFileSync(privacy, 'utf8').includes('DA COMPLETARE')) throw new Error('Completa privacy.html prima di pubblicare gli account.');
@@ -269,11 +293,14 @@ async function pubblicaSito() {
   await update();
   // Se nessuna fonte risponde ci fermiamo: online resta la versione precedente
   if (!state.aggiornato || !state.notizie.length) { console.error('Nessuna fonte raggiunta: non pubblico.'); process.exit(1); }
-  scriviSito(path.join(__dirname, 'sito'));
+  const dir = path.join(__dirname, 'sito'), nome = process.env.GITHUB_REPOSITORY?.split('/')[1];
+  scriviSito(dir);
+  const { prese, mancano } = await scaricaFoto(dir, nome ? `https://${nome}` : '');
+  console.log(`Foto: ${prese}${mancano.length ? ', non arrivate: ' + mancano.join(', ') : ''}`);
   process.exit(0);
 }
 
-module.exports = { scriviSito };
+module.exports = { scriviSito, scaricaFoto };
 if (require.main === module) {
   if (process.argv[2] === 'pubblica') pubblicaSito();
   else { avvia(); update(); setInterval(update, REFRESH_MIN * 60000); }
