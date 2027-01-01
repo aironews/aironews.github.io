@@ -41,3 +41,18 @@ test('gli account non si pubblicano senza un’informativa completa', () => {
   assert.ok(fs.existsSync(path.join(altro, 'privacy.html')));
 });
 test('conserva l’archivio per l’aggiornamento successivo', () => assert.equal(JSON.parse(fs.readFileSync(path.join(sito, 'archivio.json'), 'utf8')).length, 1));
+test('scarica ogni foto una volta: prima dal sito già online, poi da Wikimedia, e non si ferma se una manca', async () => {
+  const { scaricaFoto } = require(path.join(dir, 'server.js')), { FOTO } = require(path.join(dir, 'public', 'foto.js'));
+  const tutte = Object.values(FOTO).flat(), chieste = [], jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(2000)]);
+  const esito = await scaricaFoto(sito, 'https://mio.esempio', async u => {
+    chieste.push(u);
+    if (u === `https://mio.esempio/foto/${tutte[0].f}`) return new Response(jpg);
+    if (u.startsWith('https://mio.esempio/')) return new Response('no', { status: 404 });
+    if (u === tutte[1].u) return new Response('<html>errore', { status: 200 });
+    return new Response(jpg);
+  }, 0);
+  assert.ok(!chieste.includes(tutte[0].u), 'la prima era già online');
+  assert.deepEqual(esito.mancano, [tutte[1].f]);
+  assert.ok(fs.existsSync(path.join(sito, 'foto', tutte[0].f))); assert.ok(!fs.existsSync(path.join(sito, 'foto', tutte[1].f)));
+});
+test('i crediti delle foto sono raggiungibili dalla pagina', () => { assert.match(html, /href="crediti\.html"/); assert.ok(fs.existsSync(path.join(sito, 'crediti.html'))); assert.ok(fs.existsSync(path.join(sito, 'crediti.js'))); assert.doesNotMatch(html, /Le illustrazioni sono nostre/); });
